@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fitness OS v6.1 - Age Pro</title>
+    <style>
+        :root { --accent: #22d3ee; --bg: #020617; --sidebar: #0f172a; --card: #1e293b; --text: #f8fafc; --gold: #fbbf24; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+        .container { padding: 20px; max-width: 500px; margin: 0 auto; }
+        .box { background: var(--card); padding: 20px; border-radius: 20px; border: 1px solid #334155; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .header { text-align: center; padding: 20px 0; border-bottom: 2px solid var(--accent); margin-bottom: 20px; }
+        input, select { width: 100%; padding: 15px; margin: 10px 0; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 16px; box-sizing: border-box; -webkit-appearance: none; }
+        .btn-start { width: 100%; padding: 18px; border-radius: 12px; border: none; background: var(--accent); color: #020617; font-weight: bold; font-size: 16px; cursor: pointer; }
+        
+        #app { display: none; }
+        .scroll-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+        .chip { background: #0f172a; padding: 8px 15px; border-radius: 20px; font-size: 12px; white-space: nowrap; border: 1px solid #334155; color: #94a3b8; }
+        .chip.active { background: var(--accent); color: #020617; border-color: var(--accent); font-weight: bold; }
+        .day-chip.active { background: var(--gold); border-color: var(--gold); }
+
+        .profile-badge { background: #0f172a; padding: 10px; border-radius: 12px; font-size: 11px; color: var(--accent); text-align: center; margin-bottom: 15px; border: 1px dashed var(--accent); }
+        .meal-card { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 8px; border-left: 4px solid var(--accent); }
+        .move-card { background: #0f172a; padding: 15px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+        .move-info b { display: block; font-size: 14px; }
+        .move-info span { color: var(--gold); font-size: 12px; font-weight: bold; }
+        .btn-v { background: var(--gold); color: black; text-decoration: none; padding: 8px 15px; border-radius: 8px; font-size: 11px; font-weight: bold; }
+        .section-title { font-size: 11px; font-weight: bold; color: var(--accent); margin-top: 20px; letter-spacing: 1px; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setup" class="box">
+        <div class="header"><h2>FITNESS OS v6.1</h2></div>
+        <select id="userGen"><option value="Erkek">Erkek</option><option value="Kadın">Kadın</option></select>
+        <input type="number" id="userAge" placeholder="Yaş" inputmode="numeric">
+        <input type="number" id="userH" placeholder="Boy (cm)" inputmode="numeric">
+        <input type="number" id="userW" placeholder="Kilo (kg)" inputmode="numeric">
+        <button id="mainBtn" class="btn-start">PROGRAMI OLUŞTUR</button>
+    </div>
+
+    <div id="app">
+        <div id="badgeArea"></div>
+        <div class="scroll-row" id="wRow">
+            <div class="chip active" onclick="setW(1)">1. HAFTA</div>
+            <div class="chip" onclick="setW(2)">2. HAFTA</div>
+            <div class="chip" onclick="setW(3)">3. HAFTA</div>
+            <div class="chip" onclick="setW(4)">4. HAFTA</div>
+        </div>
+        <div class="scroll-row" id="dRow">
+            <div class="chip day-chip active" onclick="setD('Pazartesi')">PZT</div>
+            <div class="chip day-chip" onclick="setD('Salı')">SAL</div>
+            <div class="chip day-chip" onclick="setD('Çarşamba')">ÇAR</div>
+            <div class="chip day-chip" onclick="setD('Perşembe')">PER</div>
+            <div class="chip day-chip" onclick="setD('Cuma')">CUM</div>
+            <div class="chip day-chip" onclick="setD('Cumartesi')">CMT</div>
+            <div class="chip day-chip" onclick="setD('Pazar')">PAZ</div>
+        </div>
+        <div id="mainContent" class="box"></div>
+        <button onclick="location.reload()" style="background:none; color:#64748b; border:none; width:100%; margin-top:20px; text-decoration:underline; font-size:11px;">Ayarları Sıfırla</button>
+    </div>
+</div>
+
+<script>
+    const diets = {
+        "OBEZ": { 1: {"Pazartesi":"2 Yumurta, Lor|150g Tavuk|Kabak Yemeği", "Salı":"Smoothie|Izgara Hindi|Salata", "Çarşamba":"Omlet|Balık Izgara|Çorba", "Perşembe":"Peynir, Zeytin|Tavuk Şiş|Sebze Sote", "Cuma":"Haşlanmış Yumurta|Biftek|Yoğurt", "Cumartesi":"Menemen|Hindi Sote|Brokoli", "Pazar":"Serbest Kahvaltı|Izgara|Hafif Akşam"} },
+        "NORMAL": { 1: {"Pazartesi":"3 Yumurta, Bal|250g Tavuk, Pilav|Nohut, Pilav", "Salı":"Yulaf Ezmesi|Köfte, Makarna|Tavuklu Salata", "Çarşamba":"Menemen, Peynir|Ton Balıklı Makarna|Sebze Yemeği", "Perşembe":"Yumurta, Pekmez|Etli Bezelye, Pilav|Izgara Tavuk", "Cuma":"3 Yumurta|Balık Izgara, Patates|Mercimek", "Cumartesi":"Tam Kahvaltı|Biftek, Makarna|Yoğurtlu Makarna", "Pazar":"Serbest Gün|Dışarıda Yemek|Meyve"} }
+    };
+
+    const workouts = {
+        "Erkek": [{n:"Bench Press", id:"vcBig73ojpE", r:12}, {n:"Lat Pulldown", id:"CAwf7n6Luuc", r:12}, {n:"Leg Press", id:"IZxyjW7MPJQ", r:15}],
+        "Kadın": [{n:"Hip Thrust", id:"wPM8icPu6H8", r:15}, {n:"Goblet Squat", id:"9ZuX8pXovS8", r:15}, {n:"Dumbbell Row", id:"wiFNA3sqjCA", r:12}]
+    };
+
+    let state = { w: 1, d: 'Pazartesi', cat: 'NORMAL', gen: 'Erkek', age: 20 };
+
+    document.getElementById('mainBtn').addEventListener('click', function() {
+        const h = document.getElementById('userH').value;
+        const w = document.getElementById('userW').value;
+        const a = document.getElementById('userAge').value;
+        if(!h || !w || !a) return alert("Bilgileri gir kanka!");
+        
+        state.gen = document.getElementById('userGen').value;
+        state.age = a;
+        state.cat = (w / ((h/100)*(h/100))) > 25 ? "OBEZ" : "NORMAL";
+        
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        
+        document.getElementById('badgeArea').innerHTML = `
+            <div class="profile-badge">
+                👤 ${state.gen} | 🎂 ${state.age} Yaş | 📊 Durum: ${state.cat}
+            </div>`;
+            
+        render();
+    });
+
+    function setW(n) { 
+        state.w = n; 
+        document.querySelectorAll('#wRow .chip').forEach((c, i) => c.classList.toggle('active', i === n-1));
+        render(); 
+    }
+
+    function setD(day) { 
+        state.d = day; 
+        const days = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+        document.querySelectorAll('#dRow .chip').forEach((c, i) => c.classList.toggle('active', days[i] === day));
+        render(); 
+    }
+
+    function render() {
+        const area = document.getElementById('mainContent');
+        const mealList = (diets[state.cat][1][state.d] || diets[state.cat][1]["Pazartesi"]).split('|');
+        const setNum = state.w > 2 ? 4 : 3;
+
+        let html = `<div class="section-title">🥗 ${state.d} BESLENME</div>`;
+        mealList.forEach((m, i) => {
+            html += `<div class="meal-card"><b>${['Sabah','Öğle','Akşam'][i]}:</b> ${m}</div>`;
+        });
+
+        html += `<div class="section-title">🏋️ ANTRENMAN (${state.w}. HAFTA)</div>`;
+        workouts[state.gen].forEach(ex => {
+            html += `<div class="move-card">
+                <div class="move-info"><b>${ex.n}</b><span>${setNum} Set x ${ex.r} Tekrar</span></div>
+                <a href="https://youtu.be/${ex.id}" target="_blank" class="btn-v">İZLE</a>
+            </div>`;
+        });
+        area.innerHTML = html;
+    }
+</script>
+</body>
+</html>
